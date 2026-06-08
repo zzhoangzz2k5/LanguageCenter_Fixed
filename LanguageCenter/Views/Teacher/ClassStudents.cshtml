@@ -1,0 +1,54 @@
+@model IEnumerable<LanguageCenter.Models.Registration>
+
+@{
+    ViewBag.Title = "Class Students";
+}
+
+<h2>Class Students — @ViewBag.ClassName</h2>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Student Name</th>
+                <th>Registration Date</th>
+                <th>Payment Status</th>
+                <th>Registration Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{ int row = 1; }
+            @foreach (var item in Model)
+            {
+                string payStatus = item.Payments.Any() ? item.Payments.First().PaymentStatus : "Unpaid";
+                string payBadge  = (payStatus == "Confirmed" || payStatus == "Paid") ? "bg-success"
+                                 : payStatus == "Pending" ? "bg-warning text-dark" : "bg-secondary";
+                string regBadge  = item.Status == "Confirmed" ? "bg-success"
+                                 : item.Status == "Pending"   ? "bg-warning text-dark" : "bg-secondary";
+                <tr>
+                    <td>@(row++)</td>
+                    <td>@(item.Student != null && item.Student.UserAccount != null ? item.Student.UserAccount.FullName : "Student")</td>
+                    <td>@(item.RegistrationDate.HasValue ? item.RegistrationDate.Value.ToString("dd/MM/yyyy") : "N/A")</td>
+                    <td><span class="badge @payBadge">@payStatus</span></td>
+                    <td><span class="badge @regBadge">@item.Status</span></td>
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr><td colspan="5" class="text-center text-muted py-4">No students registered yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a href="/Teacher/MyClasses" class="btn btn-secondary mt-2">← Back to My Classes</a>

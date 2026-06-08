@@ -1,0 +1,25 @@
+@model System.Web.Mvc.HandleErrorInfo
+
+@{
+    ViewBag.Title = "Error";
+}
+
+<div class="container py-5" style="max-width:600px;text-align:center">
+    <div style="font-size:64px;color:#ef4444">⚠</div>
+    <h2 class="mb-3">Something went wrong</h2>
+    <p class="text-muted mb-4">
+        An unexpected error occurred. Please try again or contact the administrator.
+    </p>
+
+    @if (Model != null && Request.IsLocal)
+    {
+        <div class="alert alert-secondary text-start small">
+            <strong>Controller:</strong> @Model.ControllerName<br />
+            <strong>Action:</strong> @Model.ActionName<br />
+            <strong>Error:</strong> @Model.Exception?.Message
+        </div>
+    }
+
+    <a href="/Home/Index" class="btn btn-primary">Go to Home</a>
+    <a href="javascript:history.back()" class="btn btn-outline-secondary ms-2">Go Back</a>
+</div>

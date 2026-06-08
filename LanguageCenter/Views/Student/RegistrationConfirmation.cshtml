@@ -1,0 +1,56 @@
+@model LanguageCenter.Models.Registration
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "Registration Confirmed";
+}
+
+<div class="container py-5" style="max-width:600px">
+    <div class="text-center mb-4">
+        <div style="font-size:64px;color:#16a34a">✓</div>
+        <h2>Registration Submitted!</h2>
+        <p class="text-muted">Your class registration has been received and is pending confirmation.</p>
+    </div>
+
+    <div class="card p-4 mb-4">
+        <h5 class="mb-3">Registration Details</h5>
+        <table class="table table-borderless mb-0">
+            <tr>
+                <td class="text-muted" style="width:40%">Class</td>
+                <td><strong>@(Model.Class != null ? Model.Class.ClassName : "N/A")</strong></td>
+            </tr>
+            <tr>
+                <td class="text-muted">Room</td>
+                <td>@(Model.Class != null ? Model.Class.Room : "N/A")</td>
+            </tr>
+            <tr>
+                <td class="text-muted">Start Date</td>
+                <td>@(Model.Class != null && Model.Class.StartDate.HasValue ? Model.Class.StartDate.Value.ToString("dd/MM/yyyy") : "TBD")</td>
+            </tr>
+            <tr>
+                <td class="text-muted">Teacher</td>
+                <td>@(Model.Class != null && Model.Class.Teacher != null && Model.Class.Teacher.UserAccount != null ? Model.Class.Teacher.UserAccount.FullName : "TBD")</td>
+            </tr>
+            <tr>
+                <td class="text-muted">Registration Date</td>
+                <td>@(Model.RegistrationDate.HasValue ? Model.RegistrationDate.Value.ToString("dd/MM/yyyy HH:mm") : DateTime.Now.ToString("dd/MM/yyyy HH:mm"))</td>
+            </tr>
+            <tr>
+                <td class="text-muted">Status</td>
+                <td><span class="badge bg-warning text-dark">@Model.Status</span></td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="alert alert-info">
+        <strong>What's next?</strong><br />
+        Our staff will review your registration and confirm it shortly.
+        A confirmation email has been sent to your registered email address.
+        You can track your registration status in <strong>My Classes</strong>.
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="/Student/MyClasses" class="btn btn-primary">View My Classes</a>
+        <a href="/Student/RegisterClass" class="btn btn-outline-secondary">Register Another Class</a>
+    </div>
+</div>

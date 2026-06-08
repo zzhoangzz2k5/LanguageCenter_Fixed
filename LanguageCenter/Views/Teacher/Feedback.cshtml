@@ -1,0 +1,44 @@
+@model IEnumerable<LanguageCenter.Models.Consultation>
+
+@{
+    ViewBag.Title = "Student Feedback";
+}
+
+<h2>View Student Feedback</h2>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<table class="table table-bordered">
+    <thead class="table-light">
+        <tr>
+            <th>Student</th>
+            <th>Feedback Content</th>
+            <th>Contact Info</th>
+            <th>Feedback Date</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@(item.Student != null && item.Student.UserAccount != null ? item.Student.UserAccount.FullName : "Student")</td>
+                <td>@item.Question</td>
+                <td>@item.ContactInfo</td>
+                <td>@(item.CreatedDate.HasValue ? item.CreatedDate.Value.ToString("dd/MM/yyyy") : "N/A")</td>
+                <td>
+                    <span class="badge @(item.RequestStatus == "Resolved" ? "bg-success" : item.RequestStatus == "Pending" ? "bg-warning text-dark" : "bg-secondary")">
+                        @item.RequestStatus
+                    </span>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="5" class="text-center text-muted py-4">No feedback yet.</td></tr>
+        }
+    </tbody>
+</table>

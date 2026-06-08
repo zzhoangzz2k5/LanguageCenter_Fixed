@@ -1,0 +1,282 @@
+@using LanguageCenter.Models
+@using System.Web.Script.Serialization
+
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewBag.Title = "Admin Dashboard";
+    var topClasses    = ViewBag.TopClasses    as List<Class>;
+    var recentPayments = ViewBag.RecentPayments as List<Payment>;
+
+    // Serialize chart data to JSON
+    var monthlyRevenue = ViewBag.MonthlyRevenue;
+    var monthlyReg     = ViewBag.MonthlyRegistrations;
+
+    // Build labels and data arrays from anonymous objects
+    var revLabels = new System.Collections.Generic.List<string>();
+    var revData   = new System.Collections.Generic.List<string>();
+    var regLabels = new System.Collections.Generic.List<string>();
+    var regData   = new System.Collections.Generic.List<string>();
+
+    if (monthlyRevenue != null)
+    {
+        foreach (dynamic item in monthlyRevenue)
+        {
+            string label = new DateTime((int)item.Year, (int)item.Month, 1).ToString("MMM yyyy");
+            revLabels.Add("\"" + label + "\"");
+            revData.Add(((decimal)item.Total).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    if (monthlyReg != null)
+    {
+        foreach (dynamic item in monthlyReg)
+        {
+            string label = new DateTime((int)item.Year, (int)item.Month, 1).ToString("MMM yyyy");
+            regLabels.Add("\"" + label + "\"");
+            regData.Add(((int)item.Count).ToString());
+        }
+    }
+}
+
+<h2 class="mb-4">Admin Dashboard</h2>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null || ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@(TempData["Error"] ?? ViewBag.Error)</div>
+}
+@if (ViewBag.PendingTeachers != null && (int)ViewBag.PendingTeachers > 0)
+{
+    <div class="alert alert-warning">
+        <strong>@ViewBag.PendingTeachers account registration request(s) waiting for approval.</strong>
+        <a href="/Admin/RegistrationRequests" class="btn btn-warning btn-sm ms-2">View Requests</a>
+    </div>
+}
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="card text-center p-3">
+            <h2 class="text-primary mb-0">@ViewBag.TotalPrograms</h2>
+            <p class="mb-0 text-muted">Programs</p>
+            <a href="/Admin/Programs" class="btn btn-sm btn-outline-primary mt-2">Manage</a>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card text-center p-3">
+            <h2 class="text-success mb-0">@ViewBag.TotalClasses</h2>
+            <p class="mb-0 text-muted">Classes</p>
+            <a href="/Admin/Classes" class="btn btn-sm btn-outline-success mt-2">Manage</a>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card text-center p-3">
+            <h2 class="text-info mb-0">@ViewBag.TotalStudents</h2>
+            <p class="mb-0 text-muted">Students</p>
+            <a href="/Admin/Students" class="btn btn-sm btn-outline-info mt-2">Manage</a>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card text-center p-3">
+            <h2 class="text-warning mb-0">@ViewBag.TotalTeachers</h2>
+            <p class="mb-0 text-muted">Teachers</p>
+            <a href="/Admin/Teachers" class="btn btn-sm btn-outline-warning mt-2">Manage</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <h3 class="text-success mb-0">@String.Format("{0:N0}", ViewBag.TotalRevenue) VND</h3>
+            <p class="mb-0 text-muted">Total Revenue (Confirmed)</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <h3 class="mb-0">@ViewBag.TotalRegistrations</h3>
+            <p class="mb-0 text-muted">Total Registrations</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <h3 class="mb-0">@ViewBag.TotalPlacementTests</h3>
+            <p class="mb-0 text-muted">Placement Tests</p>
+        </div>
+    </div>
+</div>
+
+<hr />
+<h4 class="mb-3">Charts &amp; Statistics</h4>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h5>Monthly Revenue (Last 6 Months)</h5>
+            <canvas id="revenueChart" height="200"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h5>Monthly Registrations (Last 6 Months)</h5>
+            <canvas id="registrationChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Top Classes + Recent Payments -->
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h5>Top Classes by Students</h5>
+            <canvas id="topClassesChart" height="220"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h5>Recent Payments</h5>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>#</th><th>Student</th><th>Class</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var item in recentPayments)
+                    {
+                        <tr>
+                            <td>@item.PaymentId</td>
+                            <td>@(item.Registration?.Student?.UserAccount?.FullName ?? "N/A")</td>
+                            <td>@(item.Registration?.Class?.ClassName ?? "N/A")</td>
+                            <td>@String.Format("{0:N0}", item.Amount)</td>
+                            <td>
+                                <span class="badge @(item.PaymentStatus == "Confirmed" || item.PaymentStatus == "Paid" ? "bg-success" : item.PaymentStatus == "Pending" ? "bg-warning text-dark" : "bg-secondary")">
+                                    @item.PaymentStatus
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <a href="/Admin/Payments" class="btn btn-sm btn-outline-primary mt-2">View All Payments</a>
+        </div>
+    </div>
+</div>
+
+<hr />
+<h5>Quick Actions</h5>
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="/Admin/Programs" class="btn btn-primary">Programs</a>
+    <a href="/Admin/Classes" class="btn btn-success">Classes</a>
+    <a href="/Admin/Teachers" class="btn btn-warning">Teachers</a>
+    <a href="/Admin/Students" class="btn btn-info text-white">Students</a>
+    <a href="/Admin/Registrations" class="btn btn-secondary">Registrations</a>
+    <a href="/Admin/Payments" class="btn btn-dark">Payments</a>
+    <a href="/Admin/PlacementTests" class="btn btn-outline-primary">Placement Tests</a>
+</div>
+
+@section scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// Revenue chart
+(function() {
+    var revLabels = [@Html.Raw(string.Join(",", revLabels))];
+    var revData   = [@Html.Raw(string.Join(",", revData))];
+
+    if (revLabels.length === 0) {
+        revLabels = ['No data'];
+        revData   = [0];
+    }
+
+    new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: {
+            labels: revLabels,
+            datasets: [{
+                label: 'Revenue (VND)',
+                data: revData,
+                backgroundColor: 'rgba(59,130,246,0.7)',
+                borderColor: 'rgba(59,130,246,1)',
+                borderWidth: 1,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: {
+                    callback: function(v) {
+                        return (v/1000000).toFixed(1) + 'M';
+                    }
+                }}
+            }
+        }
+    });
+})();
+
+// Registration chart
+(function() {
+    var regLabels = [@Html.Raw(string.Join(",", regLabels))];
+    var regData   = [@Html.Raw(string.Join(",", regData))];
+
+    if (regLabels.length === 0) {
+        regLabels = ['No data'];
+        regData   = [0];
+    }
+
+    new Chart(document.getElementById('registrationChart'), {
+        type: 'line',
+        data: {
+            labels: regLabels,
+            datasets: [{
+                label: 'Registrations',
+                data: regData,
+                backgroundColor: 'rgba(16,185,129,0.15)',
+                borderColor: 'rgba(16,185,129,1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+    });
+})();
+
+// Top classes bar chart
+(function() {
+    var classNames = [@Html.Raw(string.Join(",", topClasses.Select(x => "\"" + x.ClassName.Replace("\"","'") + "\"")))];
+    var classCounts = [@Html.Raw(string.Join(",", topClasses.Select(x => x.Registrations.Count.ToString())))];
+
+    if (classNames.length === 0) { classNames = ['No data']; classCounts = [0]; }
+
+    new Chart(document.getElementById('topClassesChart'), {
+        type: 'bar',
+        data: {
+            labels: classNames,
+            datasets: [{
+                label: 'Students',
+                data: classCounts,
+                backgroundColor: [
+                    'rgba(99,102,241,0.7)','rgba(249,115,22,0.7)',
+                    'rgba(16,185,129,0.7)','rgba(245,158,11,0.7)',
+                    'rgba(239,68,68,0.7)'
+                ],
+                borderRadius: 4
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+    });
+})();
+</script>
+}

@@ -1,0 +1,163 @@
+@model IEnumerable<LanguageCenter.Models.MaterialViewModel>
+@using LanguageCenter.Models
+
+@{
+    ViewBag.Title = "Manage Class Materials";
+    var classes = ViewBag.Classes as List<Class>;
+    int? selectedClassId = ViewBag.SelectedClassId as int?;
+}
+
+<h2>Manage Class Materials</h2>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<!-- Filter by class -->
+<div class="mb-3">
+    <label>Filter by Class</label>
+    <select id="classFilter" class="form-select" style="max-width:350px"
+            onchange="location='/Teacher/Materials?classId=' + this.value">
+        <option value="">-- All Classes --</option>
+        @foreach (var item in classes)
+        {
+            <option value="@item.ClassId"
+                    @(selectedClassId.HasValue && selectedClassId.Value == item.ClassId ? "selected" : "")>
+                @item.ClassName
+            </option>
+        }
+    </select>
+</div>
+
+<!-- Upload form (Add Material) -->
+@using (Html.BeginForm("UploadMaterial", "Teacher", FormMethod.Post,
+    new { enctype = "multipart/form-data", @class = "card p-4 mb-4" }))
+{
+    <h5>Add Material</h5>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label>Class</label>
+            <select name="classId" class="form-select" required>
+                <option value="">-- Select class --</option>
+                @foreach (var item in classes)
+                {
+                    <option value="@item.ClassId"
+                            @(selectedClassId.HasValue && selectedClassId.Value == item.ClassId ? "selected" : "")>
+                        @item.ClassName
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label>Display Name <small class="text-muted">(optional)</small></label>
+            <input type="text" name="displayName" class="form-control"
+                   placeholder="e.g. Unit 1 - Grammar Notes" />
+        </div>
+        <div class="col-md-4">
+            <label>Upload Document</label>
+            <input type="file" name="document" class="form-control" required />
+            <small class="text-muted">Max 20MB. PDF, Word, PowerPoint, etc.</small>
+        </div>
+    </div>
+    <button class="btn btn-success mt-3">
+        <i class="bi bi-upload"></i> Upload Material
+    </button>
+}
+
+<!-- Material list table -->
+@if (!Model.Any())
+{
+    <div class="alert alert-secondary">No materials uploaded yet for this class.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Document Name</th>
+                    <th>Size</th>
+                    <th>Uploaded</th>
+                    <th style="width:240px">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int row = 1; }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@(row++)</td>
+                        <td>
+                            <a href="/Content/materials/@item.FileName" target="_blank">
+                                @item.DisplayName
+                            </a>
+                        </td>
+                        <td>@item.FileSizeKB KB</td>
+                        <td>@item.UploadedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <!-- Edit button triggers modal -->
+                            <button class="btn btn-warning btn-sm"
+                                    onclick="openEditModal('@item.FileName', '@item.DisplayName.Replace("'", "\\'")@System.IO.Path.GetExtension(item.FileName)', @(selectedClassId ?? 0))">
+                                Edit Name
+                            </button>
+                            <a href="/Teacher/DeleteMaterial?fileName=@item.FileName&classId=@selectedClassId"
+                               class="btn btn-danger btn-sm"
+                               onclick="return confirm('Delete this material?')">
+                                Delete
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<!-- Edit Name Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Material Name</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("EditMaterial", "Teacher", FormMethod.Post))
+            {
+                <div class="modal-body">
+                    <input type="hidden" name="oldFileName" id="editOldFileName" />
+                    <input type="hidden" name="classId" id="editClassId" />
+                    <div class="mb-3">
+                        <label>New Display Name</label>
+                        <input type="text" name="newDisplayName" id="editNewName"
+                               class="form-control" required />
+                        <small class="text-muted">File extension will be preserved automatically.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">Save Changes</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section scripts {
+<script>
+function openEditModal(fileName, displayName, classId) {
+    document.getElementById('editOldFileName').value = fileName;
+    // Remove extension for display
+    var nameWithoutExt = displayName.replace(/\.[^/.]+$/, '');
+    document.getElementById('editNewName').value = nameWithoutExt;
+    document.getElementById('editClassId').value = classId;
+    var modal = new bootstrap.Modal(document.getElementById('editModal'));
+    modal.show();
+}
+</script>
+}

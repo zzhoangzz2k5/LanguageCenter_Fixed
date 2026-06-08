@@ -1,0 +1,52 @@
+@{
+    ViewBag.Title = "Login";
+}
+
+<div class="auth-panel">
+    <h2>Login</h2>
+
+    @if (TempData["ResetSuccess"] != null)
+    {
+        <div class="alert alert-success">@TempData["ResetSuccess"]</div>
+    }
+
+    @using (Html.BeginForm("Login", "Account", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+
+        <div class="mb-3">
+            <label>Email</label>
+            <input type="email" name="email" class="form-control"
+                   value="@(Request.Cookies["RememberEmail"] != null ? Request.Cookies["RememberEmail"].Value : "")"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label>Password</label>
+            <input type="password" name="password" class="form-control" required />
+        </div>
+
+        <div class="form-check mb-3">
+            <input type="checkbox" name="rememberMe" value="true"
+                   class="form-check-input" id="rememberMe" />
+            <label class="form-check-label" for="rememberMe">Remember Me</label>
+        </div>
+
+        <button class="btn btn-primary w-100">Login</button>
+    }
+
+    @if (ViewBag.Error != null)
+    {
+        bool isLocked = ViewBag.Error.ToString().Contains("locked");
+        <div class="alert @(isLocked ? "alert-danger" : "alert-warning") mt-3">
+            @if (isLocked) { <strong>Account Locked.</strong> }
+            @ViewBag.Error
+        </div>
+    }
+
+    <div class="mt-3 text-center">
+        <a href="/Account/ForgotPassword">Forgot Password?</a>
+        &nbsp;·&nbsp;
+        <a href="/Account/Register">Create Account</a>
+    </div>
+</div>
