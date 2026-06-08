@@ -24,19 +24,19 @@ namespace LanguageCenter.Controllers
 
             try
             {
-                ViewBag.TotalPrograms      = db.Programs.Count();
-                ViewBag.TotalClasses       = db.Classes.Count();
-                ViewBag.TotalStudents      = db.Students.Count();
-                ViewBag.TotalTeachers      = db.Teachers.Count();
-                ViewBag.TotalRevenue       = db.Payments
+                ViewBag.TotalPrograms = db.Programs.Count();
+                ViewBag.TotalClasses = db.Classes.Count();
+                ViewBag.TotalStudents = db.Students.Count();
+                ViewBag.TotalTeachers = db.Teachers.Count();
+                ViewBag.TotalRevenue = db.Payments
                     .Where(x => x.PaymentStatus == "Paid" || x.PaymentStatus == "Confirmed")
                     .Sum(x => x.Amount) ?? 0;
                 ViewBag.TotalRegistrations = db.Registrations.Count();
-                ViewBag.TotalPayments      = db.Payments.Count();
+                ViewBag.TotalPayments = db.Payments.Count();
                 ViewBag.TotalPlacementTests = db.PlacementTests.Count();
-                ViewBag.PendingTeachers    = db.UserAccounts.Count(x => x.Role == "Pending" || x.Role == "PendingTeacher");
-                ViewBag.TopClasses         = db.Classes.OrderByDescending(x => x.Registrations.Count).Take(5).ToList();
-                ViewBag.RecentPayments     = db.Payments.OrderByDescending(x => x.PaymentDate).Take(5).ToList();
+                ViewBag.PendingTeachers = db.UserAccounts.Count(x => x.Role == "Pending" || x.Role == "PendingTeacher");
+                ViewBag.TopClasses = db.Classes.OrderByDescending(x => x.Registrations.Count).Take(5).ToList();
+                ViewBag.RecentPayments = db.Payments.OrderByDescending(x => x.PaymentDate).Take(5).ToList();
 
                 // Revenue by month (last 6 months) for chart
                 var sixMonthsAgo = DateTime.Now.AddMonths(-6);
@@ -44,7 +44,7 @@ namespace LanguageCenter.Controllers
                     .Where(x => (x.PaymentStatus == "Paid" || x.PaymentStatus == "Confirmed")
                                 && x.PaymentDate.HasValue && x.PaymentDate.Value >= sixMonthsAgo)
                     .GroupBy(x => new { x.PaymentDate.Value.Year, x.PaymentDate.Value.Month })
-                    .Select(g => new { g.Key.Year, g.Key.Month, Total = g.Sum(x => x.Amount) ?? 0 })
+                    .Select(g => new MonthlyRevenueItem { Year = g.Key.Year, Month = g.Key.Month, Total = g.Sum(x => x.Amount) ?? 0 })
                     .OrderBy(x => x.Year).ThenBy(x => x.Month)
                     .ToList();
 
@@ -52,7 +52,7 @@ namespace LanguageCenter.Controllers
                 ViewBag.MonthlyRegistrations = db.Registrations
                     .Where(x => x.RegistrationDate.HasValue && x.RegistrationDate.Value >= sixMonthsAgo)
                     .GroupBy(x => new { x.RegistrationDate.Value.Year, x.RegistrationDate.Value.Month })
-                    .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+                    .Select(g => new MonthlyCountItem { Year = g.Key.Year, Month = g.Key.Month, Count = g.Count() })
                     .OrderBy(x => x.Year).ThenBy(x => x.Month)
                     .ToList();
             }
@@ -111,8 +111,8 @@ namespace LanguageCenter.Controllers
                     {
                         db.Teachers.InsertOnSubmit(new Teacher
                         {
-                            UserId          = user.UserId,
-                            Specialty       = "General",
+                            UserId = user.UserId,
+                            Specialty = "General",
                             ExperienceYears = 0
                         });
                     }
@@ -135,10 +135,14 @@ namespace LanguageCenter.Controllers
                             join u in db.UserAccounts on s.UserId equals u.UserId
                             select new StudentViewModel
                             {
-                                UserId    = s.UserId, StudentId = s.StudentId,
-                                FullName  = u.FullName, Email  = u.Email,
-                                Phone     = s.Phone,   Address = s.Address,
-                                Avatar    = s.Avatar,  IsActive = (bool)u.IsActive
+                                UserId = s.UserId,
+                                StudentId = s.StudentId,
+                                FullName = u.FullName,
+                                Email = u.Email,
+                                Phone = s.Phone,
+                                Address = s.Address,
+                                Avatar = s.Avatar,
+                                IsActive = (bool)u.IsActive
                             };
 
                 if (!string.IsNullOrWhiteSpace(search))
@@ -162,10 +166,14 @@ namespace LanguageCenter.Controllers
                            where s.StudentId == id
                            select new StudentViewModel
                            {
-                               UserId = s.UserId, StudentId = s.StudentId,
-                               FullName = u.FullName, Email = u.Email,
-                               Phone = s.Phone, Address = s.Address,
-                               Avatar = s.Avatar, IsActive = (bool)u.IsActive
+                               UserId = s.UserId,
+                               StudentId = s.StudentId,
+                               FullName = u.FullName,
+                               Email = u.Email,
+                               Phone = s.Phone,
+                               Address = s.Address,
+                               Avatar = s.Avatar,
+                               IsActive = (bool)u.IsActive
                            }).FirstOrDefault();
             return View(student);
         }
@@ -181,7 +189,7 @@ namespace LanguageCenter.Controllers
                 {
                     var user = db.UserAccounts.FirstOrDefault(x => x.UserId == student.UserId);
                     if (user != null) { user.FullName = fullName; user.Email = email; }
-                    student.Phone   = phone;
+                    student.Phone = phone;
                     student.Address = address;
                     db.SubmitChanges();
                     TempData["Message"] = "Student updated successfully.";
@@ -192,7 +200,7 @@ namespace LanguageCenter.Controllers
         }
 
         public ActionResult DeactivateStudent(int id) { SetStudentStatus(id, false); return RedirectToAction("Students"); }
-        public ActionResult ActivateStudent(int id)   { SetStudentStatus(id, true);  return RedirectToAction("Students"); }
+        public ActionResult ActivateStudent(int id) { SetStudentStatus(id, true); return RedirectToAction("Students"); }
 
         // ==================== TEACHERS ====================
 
@@ -205,9 +213,12 @@ namespace LanguageCenter.Controllers
                             join u in db.UserAccounts on t.UserId equals u.UserId
                             select new TeacherViewModel
                             {
-                                TeacherId       = t.TeacherId, FullName        = u.FullName,
-                                Email           = u.Email,     Specialty       = t.Specialty,
-                                ExperienceYears = t.ExperienceYears, IsActive  = (bool)u.IsActive
+                                TeacherId = t.TeacherId,
+                                FullName = u.FullName,
+                                Email = u.Email,
+                                Specialty = t.Specialty,
+                                ExperienceYears = t.ExperienceYears,
+                                IsActive = (bool)u.IsActive
                             };
 
                 if (!string.IsNullOrWhiteSpace(search))
@@ -244,9 +255,11 @@ namespace LanguageCenter.Controllers
 
                 var user = new UserAccount
                 {
-                    FullName    = fullName, Email       = email,
+                    FullName = fullName,
+                    Email = email,
                     PasswordHash = HashPassword(password),
-                    Role        = "Teacher",  IsActive  = true,
+                    Role = "Teacher",
+                    IsActive = true,
                     CreatedDate = DateTime.Now
                 };
                 db.UserAccounts.InsertOnSubmit(user);
@@ -254,8 +267,8 @@ namespace LanguageCenter.Controllers
 
                 db.Teachers.InsertOnSubmit(new Teacher
                 {
-                    UserId          = user.UserId,
-                    Specialty       = specialty,
+                    UserId = user.UserId,
+                    Specialty = specialty,
                     ExperienceYears = experienceYears ?? 0
                 });
                 db.SubmitChanges();
@@ -275,9 +288,12 @@ namespace LanguageCenter.Controllers
                            where t.TeacherId == id
                            select new TeacherViewModel
                            {
-                               TeacherId = t.TeacherId, FullName = u.FullName,
-                               Email = u.Email, Specialty = t.Specialty,
-                               ExperienceYears = t.ExperienceYears, IsActive = (bool)u.IsActive
+                               TeacherId = t.TeacherId,
+                               FullName = u.FullName,
+                               Email = u.Email,
+                               Specialty = t.Specialty,
+                               ExperienceYears = t.ExperienceYears,
+                               IsActive = (bool)u.IsActive
                            }).FirstOrDefault();
             return View(teacher);
         }
@@ -294,7 +310,7 @@ namespace LanguageCenter.Controllers
                 {
                     var user = db.UserAccounts.FirstOrDefault(x => x.UserId == teacher.UserId);
                     if (user != null) { user.FullName = fullName; user.Email = email; }
-                    teacher.Specialty       = specialty;
+                    teacher.Specialty = specialty;
                     teacher.ExperienceYears = experienceYears;
                     db.SubmitChanges();
                     TempData["Message"] = "Teacher updated successfully.";
@@ -305,7 +321,7 @@ namespace LanguageCenter.Controllers
         }
 
         public ActionResult DeactivateTeacher(int id) { SetTeacherStatus(id, false); return RedirectToAction("Teachers"); }
-        public ActionResult ActivateTeacher(int id)   { SetTeacherStatus(id, true);  return RedirectToAction("Teachers"); }
+        public ActionResult ActivateTeacher(int id) { SetTeacherStatus(id, true); return RedirectToAction("Teachers"); }
 
         // ==================== PROGRAMS ====================
 
@@ -341,12 +357,12 @@ namespace LanguageCenter.Controllers
                 var program = db.Programs.FirstOrDefault(x => x.ProgramId == p.ProgramId);
                 if (program != null)
                 {
-                    program.ProgramName    = p.ProgramName;
-                    program.LevelName      = p.LevelName;
+                    program.ProgramName = p.ProgramName;
+                    program.LevelName = p.LevelName;
                     program.DurationMonths = p.DurationMonths;
-                    program.Fee            = p.Fee;
-                    program.Description    = p.Description;
-                    program.ProgramStatus  = p.ProgramStatus;
+                    program.Fee = p.Fee;
+                    program.Description = p.Description;
+                    program.ProgramStatus = p.ProgramStatus;
                     db.SubmitChanges();
                     TempData["Message"] = "Program updated.";
                 }
@@ -431,9 +447,9 @@ namespace LanguageCenter.Controllers
                 if (classItem != null)
                 {
                     classItem.ProgramId = model.ProgramId; classItem.TeacherId = model.TeacherId;
-                    classItem.ClassName = model.ClassName; classItem.Room      = model.Room;
-                    classItem.StartDate = model.StartDate; classItem.EndDate   = model.EndDate;
-                    classItem.Capacity  = model.Capacity;  classItem.Status    = model.Status;
+                    classItem.ClassName = model.ClassName; classItem.Room = model.Room;
+                    classItem.StartDate = model.StartDate; classItem.EndDate = model.EndDate;
+                    classItem.Capacity = model.Capacity; classItem.Status = model.Status;
                     db.SubmitChanges(); TempData["Message"] = "Class updated.";
                 }
             }
@@ -516,7 +532,7 @@ namespace LanguageCenter.Controllers
                 if (payment != null)
                 {
                     payment.PaymentStatus = "Confirmed";
-                    payment.PaymentDate   = payment.PaymentDate ?? DateTime.Now;
+                    payment.PaymentDate = payment.PaymentDate ?? DateTime.Now;
                     db.SubmitChanges();
 
                     // Gửi email xác nhận thanh toán
@@ -573,9 +589,11 @@ namespace LanguageCenter.Controllers
             {
                 var test = new PlacementTest
                 {
-                    StudentId      = studentId, TestDate       = testDate,
-                    TestTime       = testTime,  SuggestedLevel = suggestedLevel,
-                    Status         = "Scheduled"
+                    StudentId = studentId,
+                    TestDate = testDate,
+                    TestTime = testTime,
+                    SuggestedLevel = suggestedLevel,
+                    Status = "Scheduled"
                 };
                 db.PlacementTests.InsertOnSubmit(test);
                 db.SubmitChanges();
@@ -594,9 +612,9 @@ namespace LanguageCenter.Controllers
                 var test = db.PlacementTests.FirstOrDefault(x => x.PlacementTestId == id);
                 if (test != null)
                 {
-                    test.ResultScore    = resultScore;
+                    test.ResultScore = resultScore;
                     test.SuggestedLevel = suggestedLevel;
-                    test.Status         = status;
+                    test.Status = status;
                     db.SubmitChanges();
                     TempData["Message"] = "Result updated.";
                 }
@@ -618,7 +636,7 @@ namespace LanguageCenter.Controllers
         private void SendWelcomeTeacherEmail(string toEmail, string fullName, string tempPassword)
         {
             string centerName = ConfigurationManager.AppSettings["CenterName"] ?? "Language Center";
-            string baseUrl    = ConfigurationManager.AppSettings["BaseUrl"]    ?? "";
+            string baseUrl = ConfigurationManager.AppSettings["BaseUrl"] ?? "";
             SendEmail(toEmail, $"[{centerName}] Teacher Account Created",
                 $@"<p>Dear <strong>{fullName}</strong>,</p>
                    <p>Your teacher account has been created. Here are your credentials:</p>
@@ -632,7 +650,7 @@ namespace LanguageCenter.Controllers
         {
             string centerName = ConfigurationManager.AppSettings["CenterName"] ?? "Language Center";
             string statusText = status == "Confirmed" ? "confirmed ✓" : "cancelled ✗";
-            string color      = status == "Confirmed" ? "#16a34a" : "#dc2626";
+            string color = status == "Confirmed" ? "#16a34a" : "#dc2626";
             SendEmail(toEmail, $"[{centerName}] Registration {status}",
                 $@"<p>Dear <strong>{fullName}</strong>,</p>
                    <p>Your registration for class <strong>{className}</strong> has been
@@ -644,8 +662,8 @@ namespace LanguageCenter.Controllers
             string className, decimal? amount, DateTime? paymentDate)
         {
             string centerName = ConfigurationManager.AppSettings["CenterName"] ?? "Language Center";
-            string amountStr  = amount.HasValue ? string.Format("{0:N0} VND", amount.Value) : "N/A";
-            string dateStr    = paymentDate.HasValue ? paymentDate.Value.ToString("dd/MM/yyyy") : DateTime.Now.ToString("dd/MM/yyyy");
+            string amountStr = amount.HasValue ? string.Format("{0:N0} VND", amount.Value) : "N/A";
+            string dateStr = paymentDate.HasValue ? paymentDate.Value.ToString("dd/MM/yyyy") : DateTime.Now.ToString("dd/MM/yyyy");
 
             SendEmail(toEmail, $"[{centerName}] Payment Confirmed",
                 $@"<p>Dear <strong>{fullName}</strong>,</p>
@@ -661,11 +679,11 @@ namespace LanguageCenter.Controllers
 
         private void SendEmail(string toEmail, string subject, string bodyHtml)
         {
-            string smtpHost   = ConfigurationManager.AppSettings["SmtpHost"]   ?? "smtp.gmail.com";
-            string smtpPort   = ConfigurationManager.AppSettings["SmtpPort"]   ?? "587";
-            string smtpUser   = ConfigurationManager.AppSettings["SmtpUser"]   ?? "";
-            string smtpPass   = ConfigurationManager.AppSettings["SmtpPass"]   ?? "";
-            string fromEmail  = ConfigurationManager.AppSettings["FromEmail"]  ?? smtpUser;
+            string smtpHost = ConfigurationManager.AppSettings["SmtpHost"] ?? "smtp.gmail.com";
+            string smtpPort = ConfigurationManager.AppSettings["SmtpPort"] ?? "587";
+            string smtpUser = ConfigurationManager.AppSettings["SmtpUser"] ?? "";
+            string smtpPass = ConfigurationManager.AppSettings["SmtpPass"] ?? "";
+            string fromEmail = ConfigurationManager.AppSettings["FromEmail"] ?? smtpUser;
             string centerName = ConfigurationManager.AppSettings["CenterName"] ?? "Language Center";
 
             if (string.IsNullOrWhiteSpace(smtpUser)) return;
@@ -679,16 +697,16 @@ namespace LanguageCenter.Controllers
 
             var mail = new MailMessage
             {
-                From       = new MailAddress(fromEmail, centerName),
-                Subject    = subject,
+                From = new MailAddress(fromEmail, centerName),
+                Subject = subject,
                 IsBodyHtml = true,
-                Body       = fullBody
+                Body = fullBody
             };
             mail.To.Add(toEmail);
 
             using (var smtp = new SmtpClient(smtpHost, int.Parse(smtpPort)))
             {
-                smtp.EnableSsl   = true;
+                smtp.EnableSsl = true;
                 smtp.Credentials = new NetworkCredential(smtpUser, smtpPass);
                 smtp.Send(mail);
             }

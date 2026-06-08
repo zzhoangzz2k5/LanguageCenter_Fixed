@@ -8,31 +8,32 @@
 
 @using (Html.BeginForm())
 {
+    @Html.AntiForgeryToken()
     @Html.HiddenFor(x => x.ProgramId)
 
     <p>
         @Html.TextBoxFor(x => x.ProgramName,
-            new { @class = "form-control" })
+                 new { @class = "form-control" })
     </p>
 
     <p>
         @Html.TextBoxFor(x => x.LevelName,
-            new { @class = "form-control" })
+                 new { @class = "form-control" })
     </p>
 
     <p>
         @Html.TextBoxFor(x => x.DurationMonths,
-            new { @class = "form-control" })
+                 new { @class = "form-control" })
     </p>
 
     <p>
         @Html.TextBoxFor(x => x.Fee,
-            new { @class = "form-control" })
+                 new { @class = "form-control" })
     </p>
 
     <p>
         @Html.TextAreaFor(x => x.Description,
-            new { @class = "form-control" })
+                 new { @class = "form-control" })
     </p>
 
     <button class="btn btn-primary">

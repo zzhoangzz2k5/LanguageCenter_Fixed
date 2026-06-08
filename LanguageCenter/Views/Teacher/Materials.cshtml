@@ -38,6 +38,7 @@
 @using (Html.BeginForm("UploadMaterial", "Teacher", FormMethod.Post,
     new { enctype = "multipart/form-data", @class = "card p-4 mb-4" }))
 {
+    @Html.AntiForgeryToken()
     <h5>Add Material</h5>
     <div class="row g-3">
         <div class="col-md-4">
@@ -129,6 +130,7 @@ else
             </div>
             @using (Html.BeginForm("EditMaterial", "Teacher", FormMethod.Post))
             {
+                @Html.AntiForgeryToken()
                 <div class="modal-body">
                     <input type="hidden" name="oldFileName" id="editOldFileName" />
                     <input type="hidden" name="classId" id="editClassId" />
@@ -149,15 +151,15 @@ else
 </div>
 
 @section scripts {
-<script>
-function openEditModal(fileName, displayName, classId) {
-    document.getElementById('editOldFileName').value = fileName;
-    // Remove extension for display
-    var nameWithoutExt = displayName.replace(/\.[^/.]+$/, '');
-    document.getElementById('editNewName').value = nameWithoutExt;
-    document.getElementById('editClassId').value = classId;
-    var modal = new bootstrap.Modal(document.getElementById('editModal'));
-    modal.show();
-}
-</script>
+    <script>
+        function openEditModal(fileName, displayName, classId) {
+            document.getElementById('editOldFileName').value = fileName;
+            // Remove extension for display
+            var nameWithoutExt = displayName.replace(/\.[^/.]+$/, '');
+            document.getElementById('editNewName').value = nameWithoutExt;
+            document.getElementById('editClassId').value = classId;
+            var modal = new bootstrap.Modal(document.getElementById('editModal'));
+            modal.show();
+        }
+    </script>
 }

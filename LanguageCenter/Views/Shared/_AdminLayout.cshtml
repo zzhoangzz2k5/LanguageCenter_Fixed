@@ -25,25 +25,25 @@
             overflow-y: auto;
         }
 
-        .sidebar h3 {
-            color: white;
-            text-align: center;
-            padding: 20px 0;
-            border-bottom: 1px solid #374151;
-        }
+            .sidebar h3 {
+                color: white;
+                text-align: center;
+                padding: 20px 0;
+                border-bottom: 1px solid #374151;
+            }
 
-        .sidebar a {
-            display: block;
-            color: #d1d5db;
-            padding: 14px 20px;
-            text-decoration: none;
-            transition: 0.2s;
-        }
+            .sidebar a {
+                display: block;
+                color: #d1d5db;
+                padding: 14px 20px;
+                text-decoration: none;
+                transition: 0.2s;
+            }
 
-        .sidebar a:hover {
-            background: #374151;
-            color: white;
-        }
+                .sidebar a:hover {
+                    background: #374151;
+                    color: white;
+                }
 
         .main {
             margin-left: 250px;
@@ -98,5 +98,6 @@
 
     @Scripts.Render("~/bundles/jquery")
     @Scripts.Render("~/bundles/bootstrap")
+    @RenderSection("scripts", required: false)
 </body>
 </html>

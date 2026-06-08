@@ -14,6 +14,7 @@
 
         @using (Html.BeginForm("UploadPhoto", "Teacher", FormMethod.Post, new { enctype = "multipart/form-data" }))
         {
+            @Html.AntiForgeryToken()
             <input type="file" name="photo" class="form-control" accept="image/*" required />
             <button class="btn btn-primary mt-3">Upload Image</button>
         }

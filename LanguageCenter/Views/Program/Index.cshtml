@@ -14,6 +14,7 @@
 
 @using (Html.BeginForm("Index", "Program", FormMethod.Get, new { @class = "filter-bar" }))
 {
+    @Html.AntiForgeryToken()
     <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search by program name" />
     <select name="level" class="form-control">
         <option value="">All levels</option>
